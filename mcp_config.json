@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agent_task_delegate": {
+      "command": "/bin/sh",
+      "args": ["${PLUGIN_ROOT}/scripts/run-mcp.sh", "mcp.mjs"],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": { "AGENT_TASK_DELEGATE_HOST": "antigravity" }
+    }
+  }
+}

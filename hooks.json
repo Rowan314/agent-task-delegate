@@ -1,0 +1,30 @@
+{
+  "agent-task-delegate": {
+    "PreToolUse": [
+      {
+        "matcher": "^(?:call_mcp_tool|mcp_tool|mcp_agent-task-delegate_agent_task_delegate_.*)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh ./scripts/run-mcp.sh agy-hook.mjs",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "/bin/sh ./scripts/run-mcp.sh agy-hook.mjs stop",
+        "timeout": 5
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "/bin/sh ./scripts/run-mcp.sh agy-hook.mjs invocation",
+        "timeout": 5
+      }
+    ]
+  }
+}

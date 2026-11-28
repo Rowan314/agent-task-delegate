@@ -1,0 +1,6 @@
+{
+  "name": "agent-task-delegate",
+  "displayName": "Agent Task Delegate",
+  "version": "0.1.0",
+  "description": "Delegate authorized tasks to Codex and receive result notifications."
+}

@@ -1,0 +1,6 @@
+node_modules/
+artifacts/
+scratch/
+*.sqlite*
+SECRETS.md
+.DS_Store
