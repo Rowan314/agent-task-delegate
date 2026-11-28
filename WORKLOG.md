@@ -20,3 +20,10 @@
 - 涉及资源：`scripts/cindy.mjs`、`test/cindy.test.mjs`、`README.md`。
 - 验证结果：`npm test` 10/10。独立 Codex App 执行任务 `093ff84b-e105-4082-a2f7-c90083033063` 得 `42`，原会话忙碌时回传收到 `queued` 回执。截图为 `~/.local/share/agent-task-delegate/evidence/cindy-relay.png`。
 - 未决：本次发起会话使用 GPT，Gemini 替换主模型未单独实测。
+
+## 2026-11-28 04:13 UTC 公开仓库并切换本机默认派单入口
+
+- 完成内容：公开仓库，保留 main 上的 Cindy 原会话回传实现。本机默认派单、续派和回推切换到 Agent Task Delegate。
+- 涉及资源：GitHub 仓库可见性、本机 Codex MCP、Antigravity 插件与协作指引。
+- 验证结果：GitHub 返回 public，main 含 Cindy 回传提交。新插件启用，旧插件停用。自动测试 10/10。
+- 未决事项：无。
