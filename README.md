@@ -32,7 +32,31 @@ claude mcp add --scope user --transport stdio agent-task-delegate --env AGENT_TA
 claude --dangerously-load-development-channels server:agent-task-delegate
 ```
 
-Claude Channels 接口已通过本地协议测试，当前没有 Claude 模型在线实测。Cindy 验收通过本机 stdio 客户端完成，原生工具列表的注册取决于 Cindy 宿主是否开放本机 stdio 配置。
+Claude Channels 接口已通过本地协议测试，当前没有 Claude 模型在线实测。
+
+## 从 Cindy 委派并回报给原对话
+
+这条流程适用于 Cindy 里使用 Gemini 等模型，同时需要在独立 Codex App 执行的情况。Cindy 用原生 `send_to_session` 启动一次性的接力任务。接力任务等待 SQLite 中的回报，再通过同一个宿主工具把结果发回原对话。
+
+1. Cindy 主模型调用 `cindy_helper.get_current_session_id`，取本机原对话的 `session_id`。
+2. 在 Cindy 的本机执行环境运行 `node /绝对路径/agent-task-delegate/scripts/cindy.mjs delegate`，通过标准输入传 JSON。字段与 `delegate_task` 一致，并额外传入 `cindy_session_id`。省略 `request_id` 时脚本生成 UUID。同一原会话需要续派时，传回原来的 `worker_id`。
+3. 把脚本响应中的 `cindy_relay` 传给 `cindy_helper.send_to_session`，并将 `working_dir` 设为本机仓库绝对路径。首次调用用于新建接力任务，回报时由接力任务使用原对话 ID 定向投递。保留 `target_session_id` 回执以核对接力进度。
+4. 主对话无需等待。接力任务最多等待一轮约 30 分钟，推回结论、改动文件和验证证据，或当前状态与阻塞原因。若接力创建失败，用 `node scripts/cindy.mjs get <任务 ID>` 查询状态。
+
+发起示例：
+
+```json
+{
+  "cindy_session_id": "从 Cindy 宿主查询得到的原会话 ID",
+  "title": "只读验证",
+  "cwd": "/绝对路径/已登记的Codex项目",
+  "access": "read",
+  "authorization_ref": "用户明确批准此验证的会话或消息",
+  "instructions": "需执行的任务和验收条件"
+}
+```
+
+当原会话正在运行时，Cindy 会排队并在之后投递。接力任务采用 Cindy 继承的执行配置。只有外部执行会话使用项目约定的 Codex 配置。
 
 ## 派单和续派
 

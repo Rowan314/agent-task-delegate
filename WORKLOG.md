@@ -13,3 +13,10 @@
 - 完成内容：Antigravity CLI 从原生 PreInvocation 收到 Q13 短通知。Codex app-server 拒绝接管活跃写入会话时，经队列回传，保持原会话运行。
 - 验证结果：Antigravity 任务 `a89ada2e-44eb-4285-9c89-c975cda0d59f` 为 `done/submitted`，收件方确认 `63 − 21 = 42`。Codex 队列验收通知 `ATD-0358-1` 和 `ATD-0358-2` 均进入原会话。8 项测试通过。
 - 证据：`~/.local/share/agent-task-delegate/evidence/antigravity-notification.txt`。即时 Antigravity agentapi 需要宿主提供本机路由，CLI 此次实测走会话钩子。
+
+## 2026-11-28 04:07 UTC 接入 Cindy 原会话回报
+
+- 完成内容：`scripts/cindy.mjs` 派单并生成 Cindy 接力任务的参数。接力任务通过 `send_to_session` 将完整结果回报给原会话。
+- 涉及资源：`scripts/cindy.mjs`、`test/cindy.test.mjs`、`README.md`。
+- 验证结果：`npm test` 10/10。独立 Codex App 执行任务 `093ff84b-e105-4082-a2f7-c90083033063` 得 `42`，原会话忙碌时回传收到 `queued` 回执。截图为 `~/.local/share/agent-task-delegate/evidence/cindy-relay.png`。
+- 未决：本次发起会话使用 GPT，Gemini 替换主模型未单独实测。
