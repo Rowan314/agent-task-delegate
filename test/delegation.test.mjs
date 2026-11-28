@@ -10,6 +10,7 @@ import { createDelegation } from '../lib/service/delegation.mjs';
 import { createIdentity } from '../lib/service/identity.mjs';
 import { invocationNotice, sendPush, stopNotice } from '../lib/notify/push.mjs';
 import { validateArgs } from '../lib/service/tools.mjs';
+import { sandboxConfig, sandboxPolicy, verifySettings } from '../lib/executors/codex/session.mjs';
 
 function setup(t, reply = 'antigravity', overrides = {}) {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'delegate-test-')));
@@ -156,4 +157,38 @@ test('Antigravity 在模型调用前只注入原会话的通知一次', async t 
   assert.deepEqual(invocationNotice(ledger, { conversationId: randomUUID() }), {});
   assert.match(invocationNotice(ledger, { conversationId }).injectSteps[0].systemMessage.systemMessage, new RegExp(task.id));
   assert.deepEqual(invocationNotice(ledger, { conversationId }), {});
+});
+
+test('network 权限校验、账本持久化与 Codex App 沙箱策略核验', async t => {
+  const { ledger, service, identity, executor, input, tick } = setup(t);
+  assert.throws(() => validateArgs('delegate_task', { ...input, network: 'true' }), /network/);
+  validateArgs('delegate_task', { ...input, access: 'write', network: true });
+
+  const task = await service.delegate_task({ ...input, access: 'write', network: true }, identity);
+  assert.equal(task.network, true);
+  assert.equal(ledger.worker(task.worker_id).network, 1);
+  await assert.rejects(
+    service.delegate_task({ ...input, access: 'write', network: false }, identity),
+    /不能变化/,
+  );
+  await assert.rejects(
+    service.delegate_task({ ...input, access: 'write', network: false, worker_id: task.worker_id, request_id: randomUUID() }, identity),
+    /网络权限/,
+  );
+  await tick();
+  assert.equal(service.next_task({}, executor).network, true);
+
+  const worker = { cwd: input.cwd, access: 'write', network: 1 };
+  assert.equal(sandboxConfig(worker)['sandbox_workspace_write.network_access'], true);
+  assert.equal(sandboxConfig(worker)['features.network_proxy'], false);
+  assert.equal(sandboxConfig({ ...worker, network: 0 })['features.network_proxy'], undefined);
+  assert.equal(sandboxPolicy(worker).networkAccess, true);
+  const okResponse = {
+    model: 'gpt-6.2-sol', reasoningEffort: 'high', serviceTier: 'default', approvalPolicy: 'never',
+    thread: { ephemeral: false, source: 'vscode', cwd: input.cwd },
+    sandbox: { type: 'workspaceWrite', writableRoots: [], networkAccess: true, excludeTmpdirEnvVar: true, excludeSlashTmp: true },
+  };
+  verifySettings(okResponse, worker);
+  assert.throws(() => verifySettings({ ...okResponse, sandbox: { ...okResponse.sandbox, networkAccess: false } }, worker), /沙箱/);
+  assert.throws(() => verifySettings(okResponse, { ...worker, network: 0 }), /沙箱/);
 });

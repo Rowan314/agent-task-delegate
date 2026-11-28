@@ -79,7 +79,7 @@ reader.on('line', line => {
 reader.on('close', async () => {
   stop.abort();
   clearInterval(interval);
-  await Promise.allSettled([...requests, running]);
+  await Promise.allSettled([...requests, running, service.drain()]);
   ledger.close();
 });
 process.stdout.on('error', () => reader.close());

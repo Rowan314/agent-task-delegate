@@ -34,3 +34,10 @@
 - 涉及资源：`lib/executors/codex/headless.mjs`、`scripts/headless.mjs`、任务账本、模式配置和 Cindy 回报。
 - 验证结果：后台与 App 各两条实机任务返回 42、56，均由各自同一会话续派。Cindy 后台验收回报 42，原会话返回 queued。13 项测试通过。
 - 未决事项：无。
+
+## 2026-11-28 08:35 UTC 支持显式网络与 SSH 沙箱权限（`network` 参数）
+
+- 完成内容：为 `delegate_task` 新增可选布尔参数 `network`（默认 `false`），持久化到 `workers.network` 并在 `request_id` 重试与 `worker_id` 续派时校验一致；App 与后台执行器在 `network: true` 时显式配置并核验 `sandbox_workspace_write.network_access=true` / `networkAccess: true` 且关闭 `features.network_proxy`（避免代理拦截私有网段 SSH），保持文件系统 `workspace-write` 隔离；`delegate_task` 同步认领 App 唤醒状态并由 `drain()` 保障优雅收尾。
+- 涉及资源：`lib/service/{tools,delegation}.mjs`、`lib/ledger/store.mjs`、`lib/executors/codex/{session,headless}.mjs`、`scripts/mcp.mjs`、`test/{delegation,headless}.test.mjs`、`README.md` 与全局 `SKILL.md`。
+- 验证结果：`npm test` 15/15 通过，`agy plugin validate .` 通过并重装本机插件。
+- 未决事项：待实机验证 Codex App 带 `network: true` 执行 `4090-25692` 远程任务 `3.0`。

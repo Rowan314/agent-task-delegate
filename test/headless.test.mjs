@@ -64,3 +64,25 @@ exit 17
     id, title: '测试', instructions: '验证错误', authorization_ref: '本地测试',
   }, thread => assert.equal(thread, id), { ...process.env, AGY_CODEX_BRIDGE_CODEX_BIN: executable }), /退出码 17/);
 });
+
+test('后台模式开启 network 时仅对 write 传递 network_access=true，拒绝只读网络请求', async t => {
+  const cwd = area(t);
+  const executable = join(cwd, 'fake-codex-net');
+  const id = randomUUID();
+  writeFileSync(executable, `#!/bin/sh
+cat >/dev/null
+printf '%s\\n' "$@" | grep -qx 'sandbox_workspace_write.network_access=true' || exit 23
+printf '%s\\n' "$@" | grep -qx 'features.network_proxy=false' || exit 24
+printf '%s\\n' '{"type":"thread.started","thread_id":"${id}"}' \\
+  '{"type":"item.completed","item":{"type":"agent_message","text":"{\\"status\\":\\"done\\",\\"summary\\":\\"ok\\",\\"files\\":[],\\"verification\\":[\\"net\\"]}"}}' \\
+  '{"type":"turn.completed"}'
+`, { mode: 0o700 });
+  const env = { ...process.env, AGY_CODEX_BRIDGE_CODEX_BIN: executable };
+  const result = await runHeadless({ cwd, access: 'write', network: 1 }, {
+    id, title: '网络测试', instructions: '验证参数', authorization_ref: '本地测试',
+  }, thread => assert.equal(thread, id), env);
+  assert.equal(result.status, 'done');
+  await assert.rejects(runHeadless({ cwd, access: 'read', network: 1 }, {
+    id, title: '只读网络测试', instructions: '验证拒绝', authorization_ref: '本地测试',
+  }, () => {}, env), /后台只读沙箱/);
+});

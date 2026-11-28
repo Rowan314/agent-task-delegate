@@ -62,7 +62,7 @@ Claude Channels 接口已通过本地协议测试，当前没有 Claude 模型�
 
 | 工具 | 用法 |
 | --- | --- |
-| `delegate_task` | 提供 `request_id`（UUID）、`title`、`instructions`、可核查的 `authorization_ref`、本机工作目录绝对路径 `cwd`，以及可选的 `mode`（`headless` 或 `app`）和 `access`（默认 `read`，显式写入用 `write`）。 |
+| `delegate_task` | 提供 `request_id`（UUID）、`title`、`instructions`、可核查的 `authorization_ref`、本机工作目录绝对路径 `cwd`，以及可选的 `mode`（`headless` 或 `app`）、`access`（默认 `read`，显式写入用 `write`）和 `network`（默认 `false`，需 SSH 或网络访问时设为 `true`）。 |
 | `get_result` | 按 `task_id` 查询状态、执行会话、回报和推送状态。 |
 | `wait_result` | 等待最多 45 秒，超时返回当前状态。 |
 | `next_task` | 已绑定的 Codex 会话领取下一项，或重取当前正在执行的任务。 |
