@@ -2,14 +2,17 @@ import { createInterface } from 'node:readline';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { openLedger } from '../lib/ledger/store.mjs';
+import { startHeadless, alive } from '../lib/executors/codex/headless.mjs';
 import { createCodex } from '../lib/executors/codex/session.mjs';
 import { sendPush } from '../lib/notify/push.mjs';
 import { createDelegation } from '../lib/service/delegation.mjs';
+import { executionPolicy } from '../lib/service/execution-mode.mjs';
 import { createIdentity } from '../lib/service/identity.mjs';
 import { tools, validateArgs } from '../lib/service/tools.mjs';
 
 const env = process.env;
 const stateDir = env.AGENT_TASK_DELEGATE_STATE_DIR ?? join(homedir(), '.local/share/agent-task-delegate');
+const policy = executionPolicy(stateDir);
 const ledger = openLedger(join(stateDir, 'tasks.sqlite'));
 const codex = createCodex({ stateDir });
 const identity = createIdentity(env, stateDir);
@@ -21,6 +24,7 @@ const write = data => new Promise((resolve, reject) => {
 });
 const service = createDelegation({
   ledger, codex, env, signal: stop.signal,
+  headless: { start: id => startHeadless(stateDir, id), alive }, ...policy,
   sendPush: task => sendPush(task, { codex, env, stateDir, notify: (method, params) => write({ method, params }) }),
 });
 

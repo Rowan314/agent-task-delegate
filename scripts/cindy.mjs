@@ -76,7 +76,7 @@ async function withMcp(fn, origin) {
 
 export function resultReport(task) {
   return {
-    task_id: task.id, thread_id: task.thread_id, status: task.status,
+    task_id: task.id, thread_id: task.thread_id, mode: task.mode, status: task.status,
     summary: task.result?.summary ?? task.wake_error ?? '仍在等待 Codex 结果，可用同一任务 ID 继续查询。',
     files: task.result?.files ?? [],
     verification: task.result?.verification ?? [],

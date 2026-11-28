@@ -27,3 +27,10 @@
 - 涉及资源：GitHub 仓库可见性、本机 Codex MCP、Antigravity 插件与协作指引。
 - 验证结果：GitHub 返回 public，main 含 Cindy 回传提交。新插件启用，旧插件停用。自动测试 10/10。
 - 未决事项：无。
+
+## 2026-11-28 04:23 UTC 实现后台 Codex 执行模式
+
+- 完成内容：通用队列默认后台运行，App 可见会话可显式选择。升级前的 App 队列沿用原模式，本机强制可见的目录配置在运行状态目录。
+- 涉及资源：`lib/executors/codex/headless.mjs`、`scripts/headless.mjs`、任务账本、模式配置和 Cindy 回报。
+- 验证结果：后台与 App 各两条实机任务返回 42、56，均由各自同一会话续派。Cindy 后台验收回报 42，原会话返回 queued。13 项测试通过。
+- 未决事项：无。

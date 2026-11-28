@@ -5,4 +5,10 @@
 - [x] 接通 Antigravity、Codex 通知和 Claude Code Channels 接口。
 - [x] 补齐安装说明、自动测试、Codex 和 Antigravity 派单验收及 Codex 截图。
 - [x] 实测 Codex 与 Antigravity 回推，验证 Claude Channels 协议。Claude 在线验收留待模型可用后进行。
-- [x] 建立私有 GitHub 仓库。
+- [x] 建立并公开 GitHub 仓库。
+
+## 后台执行
+
+- [x] 增加执行模式、既有队列迁移和后台进程。
+- [x] 验证后台续派、失败回报、Cindy 回传及 App 路径。
+- [x] 通用派单默认使用后台模式，显式可见要求继续使用 App。

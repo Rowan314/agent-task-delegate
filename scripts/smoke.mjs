@@ -39,6 +39,7 @@ const call = (name, args) => request('tools/call', { name, arguments: args }).th
 const base = { cwd, authorization_ref };
 const input = (title, instructions, worker_id) => ({
   ...base, title, instructions, worker_id, request_id: randomUUID(),
+  mode: process.env.AGENT_TASK_DELEGATE_SMOKE_MODE,
 });
 
 async function obtain(task, expected) {
