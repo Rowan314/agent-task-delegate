@@ -49,7 +49,7 @@ Claude Channels 接口已通过本地协议测试，当前没有 Claude 模型�
 - 回报落账后即可拉取。推送只含任务 ID、状态和一句简要结论。 `submitted` 表示目标传输接收了通知，`unconfirmed` 表示无法核实，完整结果始终可查。
 - 委派方需写明用户授权和允许范围。执行者核对授权，读取模式用只读沙箱，写入模式只配置已登记的项目根为可写范围。任务内容和回报中禁止放密钥。
 - 账本保存在 `~/.local/share/agent-task-delegate/tasks.sqlite`。本机 stdio 服务器应只注册到受信任的客户端。通用客户端和 Claude 的任务 ID 可用于重连后拉取结果，请当作私有收据保存。
-- 保持至少一个 MCP 客户端连接，以便调度排队任务。Antigravity 和 Claude 的通知发往原会话。Codex 在委派会话空闲时直接接收通知，daemon 暂不可用时由本机队列保存。
+- 保持至少一个 MCP 客户端连接，以便调度排队任务。Antigravity 和 Claude 的通知发往原会话。Codex 在委派会话空闲时直接接收通知，繁忙或 daemon 暂不可用时由本机队列保存。
 - 正常路径经 app-server 创建 `vscode` 来源的 Codex 会话，执行前校验项目目录、`gpt-6.2-sol`、`high`、标准速度和沙箱。遇到创建接口明确不兼容时，macOS 可尝试原生深链初始化会话。执行阶段要求 daemon 可核实配置。不确定回执会保留已知的会话 ID 并报告阻塞。
 
 ## 验证
