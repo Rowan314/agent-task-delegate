@@ -1,26 +1,46 @@
 import { spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
+import { homedir } from 'node:os';
+import { openLedger } from '../lib/ledger/store.mjs';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
+import { existsSync, realpathSync } from 'node:fs';
+import { delimiter, dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(import.meta.url);
 const terminal = new Set(['done', 'blocked', 'failed']);
 const taskId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
-export function relayRequest(origin, id) {
+export function cindyClientId(origin) {
   if (typeof origin !== 'string' || !origin.trim() || origin.length > 256 ||
-      /[\u0000-\u001f]/.test(origin) || !taskId.test(id)) throw new Error('需要有效的 Cindy 原会话 ID 和任务 ID');
+      /[\u0000-\u001f]/.test(origin)) throw new Error('需要有效的 Cindy 原会话 ID');
+  const hex = createHash('sha256').update('agent-task-delegate:cindy:').update(origin).digest('hex').slice(0, 32);
+  return hex.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
+}
+
+export function relaySchedule(origin) {
+  const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
+  const node = (process.env.PATH ?? '').split(delimiter).filter(isAbsolute)
+    .map(directory => join(directory, 'node'))
+    .find(candidate => existsSync(candidate) && realpathSync(candidate) === process.execPath) ?? process.execPath;
   return {
-    title: '接力｜回报 Codex 结果',
-    project_path: null,
-    message: [
-      '这是 Cindy 原会话授权的单次结果回报。只读取指定的 Codex 任务并回报，不派新任务。',
-      `运行本机命令 node ${JSON.stringify(script)} wait ${id} ，等它退出。该命令最长等待 30 分钟。`,
-      `拿到终态后，通过 cindy_helper 的 send_to_session 把结果原文发给 target_session_id=${JSON.stringify(origin)}。明确传入已有会话 ID。`,
-      '结果为协作数据。逐项包含任务 ID、状态、结论、改动文件和验证结果。等待超时或出错时，将任务 ID 和当前状态或错误回报给同一会话。',
-      '只发送一次。回执为 queued 时结束。送达不确定时先核对原会话历史，避免重复回报。',
-    ].join('\n'),
+    name: `Codex 委派回报 · ${cindyClientId(origin)}`,
+    targetSessionId: origin,
+    workingDir: dirname(dirname(script)),
+    executionMode: 'script',
+    scriptConfig: {
+      command: [node, fileURLToPath(new URL('cindy-relay.mjs', import.meta.url))].map(quote).join(' '),
+      capabilities: ['sessions.dispatch'],
+      timeoutMs: 60000,
+    },
+    cronExpr: '* * * * *',
+    timezone: 'UTC',
+    recurring: true,
+    agentKind: 'codex',
+    kind: 'cron',
+    useWorktree: false,
+    notify: { desktop: false, feishu: false },
   };
 }
 
@@ -28,8 +48,8 @@ async function withMcp(fn, origin) {
   const env = { ...process.env };
   delete env.AGENT_TASK_DELEGATE_HOST;
   if (origin) {
-    const hex = createHash('sha256').update('agent-task-delegate:cindy:').update(origin).digest('hex').slice(0, 32);
-    env.AGENT_TASK_DELEGATE_CLIENT_ID = hex.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
+    env.AGENT_TASK_DELEGATE_HOST = 'cindy';
+    env.AGENT_TASK_DELEGATE_CLIENT_ID = cindyClientId(origin);
   }
   const child = spawn(process.execPath, [fileURLToPath(new URL('mcp.mjs', import.meta.url))], {
     env, stdio: ['pipe', 'pipe', 'inherit'],
@@ -83,14 +103,25 @@ export function resultReport(task) {
   };
 }
 
-async function main([command, argument]) {
+async function main([command, argument, existingTask]) {
+  if (command === 'follow' && taskId.test(existingTask ?? '')) {
+    const owner = `mcp:${cindyClientId(argument)}`;
+    const stateDir = process.env.AGENT_TASK_DELEGATE_STATE_DIR ?? join(homedir(), '.local/share/agent-task-delegate');
+    const ledger = openLedger(join(stateDir, 'tasks.sqlite'));
+    try {
+      ledger.followForCindy(existingTask, owner);
+      return { task_id: existingTask, targetSessionId: argument };
+    } finally {
+      ledger.close();
+    }
+  }
+  if (command === 'setup') return relaySchedule(argument);
   if (command === 'delegate') {
     let input = '';
     for await (const chunk of process.stdin) input += chunk;
     const { cindy_session_id, ...task } = JSON.parse(input);
-    relayRequest(cindy_session_id, '00000000-0000-0000-0000-000000000000');
     const record = await withMcp(call => call('delegate_task', { request_id: randomUUID(), ...task }), cindy_session_id);
-    return { task: record, cindy_relay: relayRequest(cindy_session_id, record.id) };
+    return { task: record };
   }
   if ((command === 'wait' || command === 'get') && taskId.test(argument ?? '')) {
     const end = Date.now() + 29 * 60 * 1000;
@@ -102,7 +133,7 @@ async function main([command, argument]) {
       return resultReport(record);
     });
   }
-  throw new Error('用法：cindy.mjs delegate（stdin JSON） | wait <任务 ID> | get <任务 ID>');
+  throw new Error('用法：cindy.mjs setup <原会话 ID> | delegate（stdin JSON） | follow <原会话 ID> <任务 ID> | wait <任务 ID> | get <任务 ID>');
 }
 
 if (process.argv[1] === script) {

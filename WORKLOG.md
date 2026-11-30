@@ -41,3 +41,24 @@
 - 涉及资源：`lib/service/{tools,delegation}.mjs`、`lib/ledger/store.mjs`、`lib/executors/codex/{session,headless}.mjs`、`scripts/mcp.mjs`、`test/{delegation,headless}.test.mjs`、`README.md` 与全局 `SKILL.md`。
 - 验证结果：`npm test` 15/15 通过，`agy plugin validate .` 通过并重装本机插件。
 - 未决事项：待实机验证 Codex App 带 `network: true` 执行 `4090-25692` 远程任务 `3.0`。
+
+## 2026-11-29 21:20 UTC 修复 Cindy 长任务结论回报
+
+- 完成内容：用绑定原会话的 Cindy 脚本自动化持续查终态并按回执落账，补接旧任务，更新 Antigravity 正常结束事件。
+- 涉及资源：`scripts/cindy*.mjs`、委派账本、`lib/notify/push.mjs`、本机已装 Antigravity 钩子、调用说明和测试。
+- 验证结果：Codex App 验收任务 `5a0863ee` 回报 42，Cindy 无模型开销，原对话队列实收一条；后续轮次无重复。
+- 未决事项：Cindy 拒绝向插件引擎原会话投递，已暂停该调度；`424f76c5` 与 `0f2ec102` 的补接记录保留。
+
+## 2026-11-30 04:18 UTC 约束 Codex 禁自委派、禁止委派方轮询并更新 App 会话命名
+
+- 完成内容：Codex 宿主仅暴露 `next_task`/`report_result` 且服务端拒绝 Codex 身份调用 `delegate_task`；执行器提示词与工具说明明确要求派单方不轮询、Codex 完成或遇决策问题立即回传；Codex App 会话命名改为 `委派｜<任务描述，不超过16字符>｜<前缀>`。
+- 涉及资源：`lib/ledger/store.mjs`、`lib/executors/codex/{session,headless}.mjs`、`lib/service/{delegation,tools}.mjs`、`scripts/mcp.mjs`、`test/delegation.test.mjs`、`README.md`、全局 `SKILL.md` 与 `AGENTS.md`。
+- 验证结果：`npm test` 18/18 通过，本机 Antigravity 插件已重装校验。
+- 未决事项：仓库含前序未提交的 Cindy 脚本自动化改动，待一并确认后提交。
+
+## 2026-11-30 15:28 UTC 接通 AGY 领队与 Codex 回报
+
+- 完成内容：AGY 持续输入终端根据账本唤醒原领队会话。领队用 `list_tasks` 恢复上下文，验收后可续派给原 Codex 会话。
+- 涉及资源：`scripts/agy-lead.mjs`、委派账本、AGY MCP 工具与通知适配器、`README.md`。
+- 验证结果：20 项测试通过。AGY 1.5.20 实机首派及续派返回 42、56，均为 `done/submitted`，Codex 会话相同。重新打开原 AGY 会话查到两条回执。
+- 未决事项：原生 Antigravity 会话的即时投递仍取决于宿主路由。实机验收使用后台 Codex 模式。
